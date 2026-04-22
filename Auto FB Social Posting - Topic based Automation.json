@@ -1,0 +1,233 @@
+{
+  "name": "Auto X Post - Topic based Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 16,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -272,
+        -32
+      ],
+      "id": "26f01380-5833-42a9-8a38-57b245cd15c2",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1x5Em-sXjZBmbVivOJw0hqbg8cqReMaW3-Zs3YeEHXgs",
+          "mode": "list",
+          "cachedResultName": "Post Topics",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1x5Em-sXjZBmbVivOJw0hqbg8cqReMaW3-Zs3YeEHXgs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1x5Em-sXjZBmbVivOJw0hqbg8cqReMaW3-Zs3YeEHXgs/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "date",
+              "lookupValue": "={{ $now.toISO().slice(0,10) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -64,
+        -32
+      ],
+      "id": "46b57f48-b335-49c7-8a87-54576a26ca49",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KuWgysWn5RRespmJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        496,
+        -32
+      ],
+      "id": "df2b389e-8ad1-4720-bf7c-44d3e5f831b7",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "url": "=https://image.pollinations.ai/prompt/{{ encodeURIComponent($json.topic) }}?width=768&height=768&model=flux",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        -112
+      ],
+      "id": "984835e4-2a76-4cdd-8912-aa908da881a8",
+      "name": "Image Generate"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n       \"model\": \"google/gemma-3n-e2b-it:free\",\n       \"messages\": [\n         {\n           \"role\": \"user\",\n           \"content\": \"Write a short, engaging Twitter post caption for this topic: {{ encodeURIComponent($json.topic) }}. Add 3 relevant hashtags. Keep it under 200 characters.\"\n         }\n       ]\n     }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        48
+      ],
+      "id": "b9aae4f9-e438-48d8-be67-f6ea2801a609",
+      "name": "Caption Generate"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v22.0/61570796855494/photos",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $binary.data.directory }}"
+            },
+            {
+              "name": "message",
+              "value": "= {{ $json.choices[0].message.content }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAR88ZCZAhTa0BRQCXCliP3fgWEZBZBnLG7dSPnfVQDh2bXDdTPZASWkcyEKuZCqQRctRCmGEET3NTTwW9P57ydYNbfS2SEaBn3ZBJNxI9dYTKQUCobkptsaMyCDwW1BQh91m4VTbW9MjuMeuFJCr8PZCpf3K011SkGZCuCjt5uzLpEpLX9f87dJUl30zeYjiRi5ZAZBsN4wG16"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        704,
+        -32
+      ],
+      "id": "714204fd-030d-4ffa-8e08-bfd97982671c",
+      "name": "Post to FB"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Caption Generate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Image Generate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Post to FB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Generate": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caption Generate": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "1c2a0b47-2aff-4c6f-90f6-668202e0786e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "359ebe016209410f27c091e82c8f2462f5ed66df3e79e9496bd21f3ea94cb79c"
+  },
+  "id": "d4RJlbDQ32yGWUshpBYyO",
+  "tags": []
+}
